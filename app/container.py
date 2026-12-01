@@ -115,3 +115,5 @@ class AppContainer:
     def close(self) -> None:
         if "engine" in self.__dict__:
             self.engine.dispose()
+
+
