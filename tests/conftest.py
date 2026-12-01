@@ -28,12 +28,17 @@ os.environ.setdefault("LOG_JSON", "false")
 os.environ.setdefault("LOG_LEVEL", "WARNING")
 os.environ["ENVIRONMENT"] = "test"
 
-SEED_CSV = ROOT / "data" / "hardware_components.csv"
+# Tests run against a small, frozen 32-row fixture (with its curated alias file), not the
+# live store catalog in data/, so expectations never drift when the real price list changes.
+FIXTURES = ROOT / "tests" / "fixtures"
+os.environ["DATA_DIR"] = str(FIXTURES)
+SEED_CSV = FIXTURES / "hardware_components.csv"
+STORE_CATALOG = ROOT / "data" / "IEEE_Store_Catalog.xlsx"
 
 
 @pytest.fixture(scope="session")
 def seed_records():
-    """ComponentRecords parsed from the seed CSV (no database)."""
+    """ComponentRecords parsed from the fixture CSV (no database)."""
     from app.ingestion.cleaning import clean_document
     from app.ingestion.component_extractor import ComponentExtractor
     from app.ingestion.loaders.csv import CSVLoader

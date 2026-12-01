@@ -189,14 +189,18 @@ class ComponentRepository:
             component = Component(id=uuid.uuid4(), **values, source_document_id=source_document_id)
             self.session.add(component)
         else:
-            merged_aliases = list(dict.fromkeys([*(component.aliases or []), *values.get("aliases", [])]))
+            # No surviving source document (it was just replaced by a new version): nothing to merge
+            # with, so edits such as removed aliases take effect instead of lingering.
+            orphaned = component.source_document_id is None
+            new_aliases = values.get("aliases", [])
+            merged_aliases = list(dict.fromkeys(new_aliases if orphaned else [*(component.aliases or []), *new_aliases]))
             for key, value in values.items():
                 if key == "aliases":
                     component.aliases = merged_aliases
                 elif key == "typical_uses" and not value or key == "description" and not value:
                     continue
                 elif key == "meta":
-                    component.meta = {**(component.meta or {}), **value}
+                    component.meta = dict(value) if orphaned else {**(component.meta or {}), **value}
                 else:
                     setattr(component, key, value)
             component.source_document_id = source_document_id

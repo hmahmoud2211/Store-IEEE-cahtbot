@@ -10,7 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field
 class IngestRequest(BaseModel):
     source: str | dict[str, Any] = Field(
         description="File path, URL, or a dict spec for database/api sources",
-        examples=["data/hardware_components.csv", "https://example.com/catalog"],
+        examples=["data/IEEE_Store_Catalog.xlsx", "https://example.com/catalog"],
     )
     source_type: str | None = Field(default=None, examples=["csv", "pdf", "docx", "web", "api", "database"])
     title: str | None = None

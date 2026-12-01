@@ -168,6 +168,8 @@ def component_to_fact(component: Component, matched_by: str | None = None, parti
                 supplier=p.supplier,
             )
         )
+    meta = component.meta or {}
+    stock = meta.get("stock")
     if not sources and component.source_document is not None:
         doc = component.source_document
         sources.append(PriceSource(str(doc.id), doc.title, doc.source_name, doc.source_type, doc.source_url, price))
@@ -182,6 +184,11 @@ def component_to_fact(component: Component, matched_by: str | None = None, parti
         sources=sources,
         matched_by=matched_by,
         partial_match=partial,
+        sku=meta.get("sku"),
+        specs=meta.get("specs"),
+        package=meta.get("package"),
+        stock=int(stock) if isinstance(stock, (int, float)) else None,
+        availability=meta.get("availability"),
     )
 
 

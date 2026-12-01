@@ -136,6 +136,11 @@ class ComponentFact:
     sources: list[PriceSource] = field(default_factory=list)
     matched_by: str | None = None
     partial_match: bool = False  # price range only partially satisfies a filter
+    sku: str | None = None
+    specs: str | None = None
+    package: str | None = None
+    stock: int | None = None
+    availability: str | None = None  # In stock | Low stock | Out of stock
 
     @property
     def price_text(self) -> str:

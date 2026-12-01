@@ -160,8 +160,16 @@ class ContextBuilder:
             lines.append(f"Also known as: {', '.join(fact.aliases[:10])}")
         if fact.description:
             lines.append(f"Description (curated annotation): {fact.description}")
+        if fact.specs:
+            lines.append(f"Key specs (curated annotation): {fact.specs}")
+        if fact.package:
+            lines.append(f"Package: {fact.package}")
         if fact.typical_uses:
             lines.append(f"Typical uses (curated annotation): {'; '.join(fact.typical_uses)}")
+        if fact.stock is not None:
+            lines.append(f"Availability: {fact.availability or 'unknown'} ({fact.stock} pcs in stock)")
+        if fact.sku:
+            lines.append(f"SKU: {fact.sku}")
         if fact.partial_match:
             lines.append("Filter note: the price RANGE only partially satisfies the requested price limit.")
         if fact.matched_by:

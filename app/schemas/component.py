@@ -34,6 +34,11 @@ class ComponentOut(BaseModel):
     typical_uses: list[str]
     partial_match: bool = False
     matched_by: str | None = None
+    sku: str | None = None
+    specs: str | None = None
+    package: str | None = None
+    stock: int | None = None
+    availability: str | None = None
     sources: list[PriceSourceOut]
 
     @classmethod
@@ -53,6 +58,11 @@ class ComponentOut(BaseModel):
             typical_uses=fact.typical_uses,
             partial_match=fact.partial_match,
             matched_by=fact.matched_by,
+            sku=fact.sku,
+            specs=fact.specs,
+            package=fact.package,
+            stock=fact.stock,
+            availability=fact.availability,
             sources=[
                 PriceSourceOut(
                     document_id=s.document_id,

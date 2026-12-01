@@ -31,6 +31,12 @@ _MEASUREMENT_SUFFIX_RE = re.compile(
     r"-(?:point|points|segment|segments|digit|digits|pin|pins|bit|bits|way|channel|channels|input|inputs)$",
     re.IGNORECASE,
 )
+# A bare number followed by one of these words is a value ("220 ohm", "100 nF"), not a part number.
+_UNIT_WORD_RE = re.compile(
+    r"^(?:k|m|[kmµμu]?(?:ω|ohms?|f|farads?)|[kmµμunp]f|[kmµμu]?[vaw]|volts?|amps?|watts?|mah|ah|[kmg]?hz|"
+    r"mm|cm|db|°c|pcs?|pieces?|pins?|bits?|egp|le|pounds?|points?|digits?|positions?|ways?|channels?)$",
+    re.IGNORECASE,
+)
 _TOKEN_SPLIT_RE = re.compile(r"[\s/,;:()\[\]{}|+]+")
 _TOKEN_SHAPE_RE = re.compile(r"^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$")
 
@@ -97,6 +103,8 @@ def extract_identifiers(text: str) -> list[str]:
         candidates = [token]
         # "HC SR04" -> also consider "HC-SR04" (letters followed by a part number).
         nxt = tokens[i + 1] if i + 1 < len(tokens) else ""
+        if token.isdigit() and _UNIT_WORD_RE.match(nxt):
+            continue
         if (
             re.fullmatch(r"[A-Za-z]{2,4}", token)
             and nxt[:1].isalpha()
@@ -146,8 +154,9 @@ def split_name(name: str) -> ParsedName:
     """'74LS85 / 7485 Comparator' -> identifiers [74LS85, 7485], descriptor 'Comparator'."""
     identifiers = extract_identifiers(name)
     descriptor = name
-    for ident in identifiers:
+    for ident in sorted(identifiers, key=len, reverse=True):  # "LM35DZ" before "LM35"
         descriptor = re.sub(re.escape(ident), " ", descriptor, flags=re.IGNORECASE)
+    descriptor = re.sub(r"\(\s*\)|\[\s*\]", " ", descriptor)  # "(HC-05)" leaves "()"
     descriptor = re.sub(r"\s*/\s*", " ", descriptor)
     descriptor = re.sub(r"\bsimilar\b", " ", descriptor, flags=re.IGNORECASE)
     descriptor = re.sub(r"\s+", " ", descriptor).strip(" -/+,")

@@ -78,7 +78,7 @@ class Settings(BaseSettings):
     recommendation_context_k: int = Field(default=8, ge=1, le=8)
     # Project questions also see the store catalog (up to this many parts) so
     # "In store" / "Not in store" is decided against the real inventory. 0 disables.
-    project_inventory_limit: int = Field(default=60, ge=0, le=500)
+    project_inventory_limit: int = Field(default=150, ge=0, le=500)
     # A candidate survives if it matched lexically OR its cosine similarity >= this.
     min_retrieval_score: float = 0.55
     # Minimum reranker relevance probability (0..1) for a chunk to enter the context.

@@ -76,6 +76,19 @@ def test_changed_document_is_reindexed(container, tmp_path):
     seed(container, force=True)  # restore original data for the other tests
 
 
+def test_new_version_of_a_source_replaces_its_aliases(container, tmp_path):
+    changed = tmp_path / "hardware_components.csv"
+    for alias in ("first version alias", "second version alias"):
+        changed.write_text(f"component,price,aliases\nNE555 Timer IC,4–10 EGP,{alias}\n", encoding="utf-8")
+        result = container.ingestion.ingest(str(changed), IngestionOptions(source_type="csv"))
+        assert result.status == "completed" and result.replaced_previous
+    with container.session_factory() as s:
+        ne555 = s.scalar(select(Component).where(Component.normalized_name == "ne555 timer ic"))
+        assert "second version alias" in ne555.aliases
+        assert "first version alias" not in ne555.aliases  # removed from the source, so removed here
+    seed(container, force=True)
+
+
 def test_second_source_records_additional_price(container, tmp_path):
     md = tmp_path / "supplier_x.md"
     md.write_text(

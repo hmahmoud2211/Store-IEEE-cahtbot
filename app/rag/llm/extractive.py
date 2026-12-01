@@ -116,6 +116,8 @@ def render_extractive_answer(bundle: ContextBundle) -> str:
                 lines.append(f"Note: sources disagree on this price: {prices}.")
             if c.description:
                 lines.append(f"{c.description} [{src.source_id}]")
+            if c.stock is not None:
+                lines.append(f"Availability: {c.availability} ({c.stock} pcs) [{src.source_id}].")
         for src in chunk_sources:
             lines.append(f"From {src.label}: {_snippet(src.hit.content if src.hit else src.body)} [{src.source_id}]")
 

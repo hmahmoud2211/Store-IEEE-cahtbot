@@ -89,3 +89,23 @@ def test_module_aliases_do_not_steal_ic_alias():
 def test_build_search_keys():
     keys = build_search_keys("74LS85 / 7485 Comparator", ["74LS85"]).split()
     assert set(keys) == {"74ls85", "7485"}
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("220 ohm resistor", []),
+        ("100 nF capacitor", []),
+        ("Capacitor 330 µF / 50V", []),
+        ("Resistor 100 kΩ", []),
+        ("1000 uF", []),
+        ("555 timer and 7485 comparator", ["555", "7485"]),
+    ],
+)
+def test_number_followed_by_unit_is_a_value_not_a_part_number(text, expected):
+    assert extract_identifiers(text) == expected
+
+
+def test_split_name_drops_brackets_left_by_identifiers():
+    assert split_name("Bluetooth Serial Module (HC-05)").descriptor == "Bluetooth Serial Module"
+    assert split_name("LM35 Temperature Sensor (LM35DZ)").descriptor == "Temperature Sensor"

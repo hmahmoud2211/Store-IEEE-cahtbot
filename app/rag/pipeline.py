@@ -63,7 +63,7 @@ PROJECT_MIN_OUTPUT_TOKENS = 8192
 
 CALCULATION_NEEDS_ITEMS = (
     "Please tell me which components (and quantities) to include, for example: "
-    '"2 × NE555, 1 × 400-point breadboard, 5 × LED". I will then compute the approximate total from the '
+    '"2 × NE555, 1 × LM7805, 5 × 2N2222A". I will then compute the approximate total from the '
     "knowledge base prices."
 )
 

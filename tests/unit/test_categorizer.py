@@ -28,8 +28,8 @@ EXPECTED = {
     "Standard LED": Category.OUTPUT_DEVICE,
     "Buzzer": Category.OUTPUT_DEVICE,
     "2N2222 / similar transistor": Category.TRANSISTOR,
-    "Resistors": Category.PASSIVE,
-    "Capacitors": Category.PASSIVE,
+    "Resistors": Category.RESISTOR,
+    "Capacitors": Category.CAPACITOR,
     "400-point breadboard": Category.BREADBOARD,
     "830-point breadboard": Category.BREADBOARD,
     "Jumper wire set": Category.WIRING,
@@ -65,8 +65,54 @@ def test_detect_categories(question, expected):
     assert detect_categories(question) == expected
 
 
+@pytest.mark.parametrize(
+    ("name", "category"),
+    [
+        ("TL082CP Dual JFET Op-Amp", Category.OP_AMP),
+        ("UA741CN", Category.OP_AMP),
+        ("LM386L Audio Amplifier IC", Category.AMPLIFIER),
+        ("LM393 Dual Voltage Comparator", Category.COMPARATOR),
+        ("SN74HC139N Dual 2-to-4 Line Decoder/Demultiplexer", Category.DECODER),
+        ("SN74LS83N 4-Bit Binary Full Adder", Category.ARITHMETIC),
+        ("Zener Diode 5V", Category.DIODE),
+        ("Potentiometer 100kΩ", Category.POTENTIOMETER),
+        ("Electrolytic Capacitor 100µF 50V", Category.CAPACITOR),
+        ("Resistor 68kΩ", Category.RESISTOR),
+        ("PCB Screw Terminal Block", Category.CONNECTOR),
+        ("Micro Servo Motor (SG90)", Category.ACTUATOR),
+        ("Bluetooth Serial Module (HC-05)", Category.COMMUNICATION),
+        ("ATmega32 Microcontroller", Category.MICROCONTROLLER),
+        ("LDR Photoresistor (Small)", Category.SENSOR),
+    ],
+)
+def test_categorize_store_catalog_names(name, category):
+    assert categorize(name) is category
+
+
+@pytest.mark.parametrize(
+    ("question", "expected"),
+    [
+        ("cheapest op amp", [Category.OP_AMP]),
+        ("operational amplifiers under 15 EGP", [Category.OP_AMP]),
+        ("do you sell an audio amplifier?", [Category.AMPLIFIER]),
+        ("which capacitors cost less than 2 EGP?", [Category.CAPACITOR]),
+        ("list your variable resistors", [Category.POTENTIOMETER]),
+        ("zener diodes", [Category.DIODE]),
+        ("servo motors", [Category.ACTUATOR]),
+        (
+            "passive components under 1 EGP",
+            [Category.PASSIVE, Category.CAPACITOR, Category.RESISTOR, Category.POTENTIOMETER],
+        ),
+    ],
+)
+def test_detect_store_categories(question, expected):
+    assert detect_categories(question) == expected
+
+
 def test_parse_category():
     assert parse_category("Logic Gate") is Category.LOGIC_GATE
     assert parse_category("logic_gate") is Category.LOGIC_GATE
     assert parse_category("Timers") is Category.TIMER
+    assert parse_category("Op-Amp") is Category.OP_AMP
+    assert parse_category("Decoder / Demultiplexer") is Category.DECODER
     assert parse_category(None) is None

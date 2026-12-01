@@ -1,4 +1,4 @@
-# RAG evaluation set.
+# RAG evaluation set — IEEE Store catalog (data/IEEE_Store_Catalog.xlsx, prices in EGP per piece).
 #
 # expected_components : components that MUST appear in the retrieved/structured results
 #                       (ground truth for precision / recall / MRR / hit@k)
@@ -9,56 +9,56 @@
 - id: q01
   question: What is the price of the NE555?
   expected_query_type: FACT_LOOKUP
-  expected_components: [NE555 Timer IC]
-  answer_must_contain: ["4–10 EGP"]
+  expected_components: [NE555P Timer IC]
+  answer_must_contain: ["6 EGP"]
 
 - id: q02
-  question: What is the price of a 74LS85 comparator?
+  question: How much is an LM7805 regulator?
   expected_query_type: FACT_LOOKUP
-  expected_components: [74LS85 / 7485 Comparator]
-  answer_must_contain: ["25 EGP"]
+  expected_components: [L7805CV 5V Voltage Regulator]
+  answer_must_contain: ["9 EGP"]
 
 - id: q03
-  question: Which counter costs less than 20 EGP?
+  question: Which op amps cost less than 13 EGP?
   expected_query_type: PRICE_FILTER
-  expected_components: [74LS161 Counter]
-  answer_must_contain: ["74LS161", "18 EGP"]
-  answer_must_not_contain: ["7493 Binary Counter"]
+  expected_components: [LM324 Quad Op-Amp, UA741CN Op-Amp]
+  answer_must_contain: ["LM324", "12 EGP", "7 EGP"]
+  answer_must_not_contain: ["TL082CP"]
 
 - id: q04
-  question: Which counter ICs cost less than 25 EGP?
+  question: Which transistors cost less than 3 EGP?
   expected_query_type: PRICE_FILTER
-  expected_components: [74LS161 Counter, CD4017 Counter]
-  answer_must_contain: ["74LS161", "18 EGP"]
+  expected_components: [BC547 NPN Transistor, BC548 NPN Transistor]
+  answer_must_contain: ["BC547", "2.5 EGP"]
 
 - id: q05
-  question: Compare DS1307 and DS3231.
+  question: Compare the ATmega32 and ATmega16.
   expected_query_type: COMPARISON
-  expected_components: [DS1307 RTC IC, DS3231 RTC Module]
-  answer_must_contain: ["20 EGP", "135 EGP"]
+  expected_components: [ATmega32 Microcontroller, ATmega16 Microcontroller]
+  answer_must_contain: ["173 EGP", "150 EGP"]
 
 - id: q06
   question: What is the cheapest display?
   expected_query_type: PRICE_FILTER
-  expected_components: [Single 7-segment display]
-  answer_must_contain: ["Single 7-segment display", "5–18 EGP"]
+  expected_components: [7-Segment Display (Single Digit)]
+  answer_must_contain: ["7-Segment Display (Single Digit)", "12 EGP"]
 
 - id: q07
-  question: What components are related to seven-segment displays?
+  question: Give me all components related to flip-flops.
   expected_query_type: SEMANTIC_SEARCH
-  expected_components: [Single 7-segment display, Dual 7-segment display, 4-digit 7-segment display, CD4511 BCD-to-7-Segment Decoder, 7447 / 7448 7-Segment Driver]
+  expected_components: [74F74N Dual D Flip-Flop (FAST), 74LS74A Dual D Flip-Flop, SN74LS74N Dual D Flip-Flop, 74LS74APC Dual D Flip-Flop, SN74LS73N Dual JK Flip-Flop]
 
 - id: q08
-  question: Which sensor costs approximately 40 EGP?
+  question: Which sensor costs approximately 46 EGP?
   expected_query_type: PRICE_FILTER
-  expected_components: [HC-SR04 Ultrasonic Sensor]
-  answer_must_contain: ["HC-SR04", "40 EGP"]
+  expected_components: [Ultrasonic Distance Sensor (HC-SR04), Temperature & Humidity Sensor (DHT11), Sound Sensor Module]
+  answer_must_contain: ["46 EGP"]
 
 - id: q09
-  question: Give me all components costing below 15 EGP.
+  question: Which capacitors cost more than 5 EGP?
   expected_query_type: PRICE_FILTER
-  expected_components: [Resistors, Standard LED, Capacitors, Push button, NE555 Timer IC, 7805 voltage regulator]
-  answer_must_contain: ["Resistors", "7805"]
+  expected_components: [Electrolytic Capacitor 330μF 50V, Electrolytic Capacitor 470μF 50V]
+  answer_must_contain: ["6 EGP", "7 EGP"]
 
 - id: q10
   question: What is the price of an ESP32?
@@ -68,43 +68,44 @@
   answer_must_contain: ["ESP32"]
 
 - id: q11
-  question: What components can I use to build a digital clock?
+  question: What components can I use to build an obstacle avoiding robot?
   expected_query_type: RECOMMENDATION
-  expected_components: [4-digit 7-segment display, DS1307 RTC IC, DS3231 RTC Module, CD4511 BCD-to-7-Segment Decoder, 74LS161 Counter]
+  expected_components: [Ultrasonic Distance Sensor (HC-SR04), Arduino Nano V3]
 
 - id: q12
-  question: Which sensor is cheaper, HC-SR04 or IR obstacle sensor?
+  question: Which is cheaper, the 2N2222A or the BC547?
   expected_query_type: COMPARISON
-  expected_components: [HC-SR04 Ultrasonic Sensor, IR obstacle sensor]
-  answer_must_contain: ["40 EGP", "45 EGP"]
+  expected_components: [2N2222A NPN Transistor, BC547 NPN Transistor]
+  answer_must_contain: ["3.5 EGP", "2.5 EGP"]
 
 - id: q13
-  question: How much would 2 x NE555, 1 x 400-point breadboard and 5 x LED approximately cost?
+  question: How much would 2 x NE555, 1 x LM7805 and 5 x 2N2222A cost?
   expected_query_type: CALCULATION
-  expected_components: [NE555 Timer IC, 400-point breadboard, Standard LED]
-  answer_must_contain: ["38–60 EGP"]
+  expected_components: [NE555P Timer IC, L7805CV 5V Voltage Regulator, 2N2222A NPN Transistor]
+  answer_must_contain: ["38.5 EGP"]
 
 - id: q14
-  question: What components do I need for a timer circuit?
+  question: What components do I need for a 555 LED flasher circuit?
   expected_query_type: RECOMMENDATION
-  expected_components: [NE555 Timer IC]
+  expected_components: [NE555P Timer IC]
 
 - id: q15
-  question: Give me all components related to counters.
-  expected_query_type: SEMANTIC_SEARCH
-  expected_components: [74LS161 Counter, 7493 Binary Counter, CD4017 Counter]
+  question: What is the price of a 100nF capacitor?
+  expected_query_type: FACT_LOOKUP
+  expected_components: [Capacitor 100nF]
+  answer_must_contain: ["1.15 EGP"]
 
 - id: q16
   question: 555 timer
   expected_query_type: FACT_LOOKUP
-  expected_components: [NE555 Timer IC]
-  answer_must_contain: ["4–10 EGP"]
+  expected_components: [NE555P Timer IC]
+  answer_must_contain: ["6 EGP"]
 
 - id: q17
   question: HC SR04
   expected_query_type: FACT_LOOKUP
-  expected_components: [HC-SR04 Ultrasonic Sensor]
-  answer_must_contain: ["40 EGP"]
+  expected_components: [Ultrasonic Distance Sensor (HC-SR04)]
+  answer_must_contain: ["46 EGP"]
 
 - id: q18
   question: How do I bake sourdough bread?
@@ -113,7 +114,26 @@
   must_refuse: true
 
 - id: q19
-  question: What is the price of an Arduino Uno?
-  expected_query_type: SEMANTIC_SEARCH
+  question: Do you sell the DS3231 RTC module?
+  expected_query_type: FACT_LOOKUP
   expected_components: []
   must_refuse: true
+  answer_must_contain: ["DS3231"]
+
+- id: q20
+  question: Is the HC-05 Bluetooth module in stock?
+  expected_query_type: FACT_LOOKUP
+  expected_components: [Bluetooth Serial Module (HC-05)]
+  answer_must_contain: ["213 EGP", "9"]
+
+- id: q21
+  question: 7400 NAND gate price
+  expected_query_type: FACT_LOOKUP
+  expected_components: [SN74LS00N Quad 2-Input NAND Gate, 74HC00N Quad 2-Input NAND Gate (HC), SN74HC00N Quad 2-Input NAND Gate (HC), MC74HC00 Quad 2-Input NAND Gate (HC)]
+  answer_must_contain: ["14 EGP"]
+
+- id: q22
+  question: How much is a 100k resistor?
+  expected_query_type: FACT_LOOKUP
+  expected_components: [Resistor 100kΩ]
+  answer_must_contain: ["0.57 EGP"]

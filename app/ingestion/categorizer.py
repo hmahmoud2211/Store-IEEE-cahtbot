@@ -30,7 +30,22 @@ class Category(str, Enum):
     VOLTAGE_REGULATOR = "Voltage Regulator"
     WIRING = "Wiring"
     MICROCONTROLLER = "Microcontroller"
+    OP_AMP = "Op-Amp"
+    AMPLIFIER = "Audio Amplifier"
+    DIODE = "Diode"
+    ARITHMETIC = "Arithmetic IC"
+    DECODER = "Decoder / Demultiplexer"
+    CAPACITOR = "Capacitor"
+    RESISTOR = "Resistor"
+    POTENTIOMETER = "Potentiometer"
+    COMMUNICATION = "Communication Module"
+    CONNECTOR = "Connector"
+    ACTUATOR = "Motor / Actuator"
     OTHER = "Other"
+
+
+# Querying the umbrella "passive components" also covers its specific sub-categories.
+PASSIVE_FAMILY = (Category.PASSIVE, Category.CAPACITOR, Category.RESISTOR, Category.POTENTIOMETER)
 
 
 def _rx(*patterns: str) -> re.Pattern[str]:
@@ -44,24 +59,40 @@ _COMPONENT_RULES: list[tuple[Category, re.Pattern[str]]] = [
         Category.VOLTAGE_REGULATOR,
         _rx(r"\bregulator\b", r"\b(?:lm|l)?78\d\d\b", r"\b(?:lm|l)?79\d\d\b", r"\blm317\b", r"\bams1117\b"),
     ),
+    (Category.DECODER, _rx(r"\bdemultiplexer\b", r"\bdemux\b", r"\b[234][\s-]?(?:to|of)[\s-]?(?:4|8|10|16)\b")),
     (Category.DISPLAY_DRIVER, _rx(r"\bdriver\b", r"\bdecoder\b", r"\bmax7219\b")),
     (Category.DISPLAY, _rx(r"\bsegment\s+display\b", r"\bdisplay\b", r"\blcd\b", r"\boled\b")),
     (Category.RTC, _rx(r"\brtc\b", r"\bds1307\b", r"\bds3231\b", r"\breal[\s-]?time\s+clock\b")),
     (Category.TIMER, _rx(r"\btimer\b", r"\b(?:ne|lm)?555\b", r"\b556\b")),
     (Category.COUNTER, _rx(r"\bcounter\b")),
-    (Category.COMPARATOR, _rx(r"\bcomparator\b")),
+    (Category.COMPARATOR, _rx(r"\bcomparator\b", r"\blm339\b", r"\blm393\b")),
+    (
+        Category.OP_AMP,
+        _rx(r"\bop[\s-]?amps?\b", r"\boperational\s+amplifier\b", r"\b(?:lm|ua|µa|mc)?741", r"\btl0[78]\d", r"\blm32[34]",
+            r"\blm358"),
+    ),
+    (Category.AMPLIFIER, _rx(r"\blm386", r"\btda\d{4}", r"\bpam8403\b", r"\bamplifier\b")),
+    (Category.ARITHMETIC, _rx(r"\badder\b", r"\balu\b", r"\barithmetic\b")),
     (Category.FLIP_FLOP, _rx(r"\bflip[\s-]?flop\b", r"\blatch\b")),
     (Category.LOGIC_GATE, _rx(r"\b(?:and|or|not|nand|nor|xor|xnor)\s+gate\b", r"\binverter\b", r"\blogic\s+gate\b")),
-    (Category.SENSOR, _rx(r"\bsensor\b", r"\bhc-?sr04\b", r"\bdht1[12]\b", r"\bldr\b")),
+    (
+        Category.SENSOR,
+        _rx(r"\bsensor\b", r"\bhc-?sr04\b", r"\bdht1[12]\b", r"\bldr\b", r"\bphotoresistor\b", r"\bmpu-?6050\b",
+            r"\bmicrophone\b"),
+    ),
     (
         Category.MICROCONTROLLER,
-        _rx(r"\barduino\b", r"\besp32\b", r"\besp8266\b", r"\batmega\d+\b", r"\bmicrocontroller\b"),
+        _rx(r"\barduino\b", r"\besp32\b", r"\besp8266\b", r"\batmega\d+", r"\bmicrocontroller\b"),
     ),
-    (Category.TRANSISTOR, _rx(r"\btransistor\b", r"\bmosfet\b", r"\b2n\d{4}\b", r"\bbc5\d\d\b")),
-    (
-        Category.PASSIVE,
-        _rx(r"\bresistors?\b", r"\bcapacitors?\b", r"\binductors?\b", r"\bpotentiometer\b", r"\bcrystal\b"),
-    ),
+    (Category.COMMUNICATION, _rx(r"\bbluetooth\b", r"\bhc-?0[56]\b", r"\bnrf24", r"\bwi-?fi\b", r"\brf\s+module\b")),
+    (Category.TRANSISTOR, _rx(r"\btransistor\b", r"\bmosfet\b", r"\b2n\d{4}", r"\bbc5\d\d\b")),
+    (Category.DIODE, _rx(r"\bdiodes?\b", r"\bzener\b", r"\b1n4\d{3}\b", r"\b1n58\d\d\b")),
+    (Category.POTENTIOMETER, _rx(r"\bpotentiometers?\b", r"\btrimpots?\b", r"\btrimmers?\b")),
+    (Category.CAPACITOR, _rx(r"\bcapacitors?\b")),
+    (Category.RESISTOR, _rx(r"\bresistors?\b")),
+    (Category.PASSIVE, _rx(r"\binductors?\b", r"\bcrystal\b")),
+    (Category.CONNECTOR, _rx(r"\bterminal\s+blocks?\b", r"\bscrew\s+terminals?\b", r"\bconnectors?\b", r"\bheader\s+pins?\b")),
+    (Category.ACTUATOR, _rx(r"\bservo", r"\bstepper\b")),
     (Category.BREADBOARD, _rx(r"\bbreadboard\b", r"\bprotoboard\b", r"\bperfboard\b")),
     (Category.WIRING, _rx(r"\bjumper\b", r"\bwires?\b", r"\bcables?\b", r"\bdupont\b")),
     (Category.INPUT_DEVICE, _rx(r"\bswitch(?:es)?\b", r"\bbuttons?\b", r"\bkeypad\b", r"\bjoystick\b")),
@@ -97,17 +128,28 @@ _QUERY_RULES: list[tuple[Category, re.Pattern[str]]] = [
     (Category.POWER_SUPPLY, _rx(r"\bpower\s+(modules?|supply|supplies)\b")),
     (Category.VOLTAGE_REGULATOR, _rx(r"\b(voltage\s+)?regulators?\b")),
     (Category.DISPLAY_DRIVER, _rx(r"\b(display\s+)?drivers?\b", r"\bdecoders?\b")),
+    (Category.DECODER, _rx(r"\bdecoders?\b", r"\bdemultiplexers?\b", r"\bdemux(es)?\b")),
     (Category.DISPLAY, _rx(r"\b(7|seven)[\s-]?seg(ment)?s?\b", r"\bdisplays?\b", r"\blcds?\b")),
     (Category.RTC, _rx(r"\brtcs?\b", r"\breal[\s-]?time[\s-]?clocks?\b")),
     (Category.TIMER, _rx(r"\btimers?\b")),
     (Category.COUNTER, _rx(r"\bcounters?\b", r"\bcounting\b")),
     (Category.COMPARATOR, _rx(r"\bcomparators?\b")),
+    (Category.OP_AMP, _rx(r"\bop[\s-]?amps?\b", r"\boperational\s+amplifiers?\b")),
+    (Category.AMPLIFIER, _rx(r"\b(audio\s+)?amplifiers?\b", r"\baudio\s+amps?\b")),
+    (Category.ARITHMETIC, _rx(r"\badders?\b", r"\barithmetic\b")),
     (Category.FLIP_FLOP, _rx(r"\bflip[\s-]?flops?\b", r"\blatches\b")),
     (Category.LOGIC_GATE, _rx(r"\b(logic\s+)?gates?\b", r"\binverters?\b")),
     (Category.SENSOR, _rx(r"\bsensors?\b")),
-    (Category.MICROCONTROLLER, _rx(r"\bmicrocontrollers?\b", r"\bmcus?\b")),
-    (Category.TRANSISTOR, _rx(r"\btransistors?\b")),
-    (Category.PASSIVE, _rx(r"\bpassives?\b", r"\bresistors?\b", r"\bcapacitors?\b")),
+    (Category.MICROCONTROLLER, _rx(r"\bmicrocontrollers?\b", r"\bmcus?\b", r"\bdevelopment\s+boards?\b")),
+    (Category.COMMUNICATION, _rx(r"\bcommunication\s+modules?\b", r"\bwireless\s+modules?\b", r"\bbluetooth\s+modules?\b")),
+    (Category.TRANSISTOR, _rx(r"\btransistors?\b", r"\bmosfets?\b")),
+    (Category.DIODE, _rx(r"\bdiodes?\b", r"\bzeners?\b")),
+    (Category.PASSIVE, _rx(r"\bpassives?\b", r"\bpassive\s+components?\b")),
+    (Category.CAPACITOR, _rx(r"\bcapacitors?\b", r"\bcaps\b")),
+    (Category.RESISTOR, _rx(r"\bresistors?\b")),
+    (Category.POTENTIOMETER, _rx(r"\bpotentiometers?\b", r"\btrimpots?\b", r"\bvariable\s+resistors?\b")),
+    (Category.CONNECTOR, _rx(r"\bconnectors?\b", r"\bterminal\s+blocks?\b")),
+    (Category.ACTUATOR, _rx(r"\bservos?\b", r"\bmotors?\b", r"\bactuators?\b")),
     (Category.BREADBOARD, _rx(r"\bbreadboards?\b")),
     (Category.WIRING, _rx(r"\bjumpers?\b", r"\bwires?\b", r"\bwiring\b")),
     (Category.INPUT_DEVICE, _rx(r"\binput\s+devices?\b", r"\bswitch(es)?\b", r"\bbuttons?\b")),
@@ -131,5 +173,13 @@ def detect_categories(text: str) -> list[Category]:
                 and not re.search(r"\bdisplays?\b", lowered)
             ):
                 continue
+            # "operational amplifier" is an op-amp, not an audio amplifier.
+            if category is Category.AMPLIFIER and Category.OP_AMP in found and "audio" not in lowered:
+                continue
+            # "variable resistor" is a potentiometer.
+            if category is Category.POTENTIOMETER and Category.RESISTOR in found and "variable" in lowered:
+                found.remove(Category.RESISTOR)
             found.append(category)
+    if Category.PASSIVE in found:
+        found.extend(c for c in PASSIVE_FAMILY if c not in found)
     return found

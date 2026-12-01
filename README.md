@@ -1,6 +1,6 @@
 # Hardware Component RAG System
 
-A Retrieval-Augmented Generation (RAG) service for an electronics component knowledge base, with prices in EGP. It answers price lookups, numeric filters, comparisons, project recommendations and cost estimates. Every answer is grounded in retrieved data and returned with structured citations.
+A Retrieval-Augmented Generation (RAG) service for the **IEEE Store** electronics component catalog (113 parts, prices in EGP, live stock counts). It answers price lookups, numeric filters, comparisons, project recommendations and cost estimates. Every answer is grounded in retrieved data and returned with structured citations.
 
 The service is built on FastAPI and PostgreSQL. Inside PostgreSQL, pgvector holds the embeddings, full-text search handles exact identifiers, and ordinary SQL tables hold the structured prices. The models are pluggable:
 
@@ -121,9 +121,9 @@ app/
   services/                  component_service.py (alias index, resolution) · pricing_service.py · document_service.py
   schemas/                   Pydantic API models
 data/
-  hardware_components.csv    initial dataset (32 rows, prices verbatim + curated description/typical_uses)
-  component_aliases.yaml     curated aliases ("quad AND gate", "hex inverter", "Tiny RTC" …)
-  eval/eval_set.yaml         evaluation questions + ground truth
+  IEEE_Store_Catalog.xlsx    the store catalog (see "Store catalog workbook" below)
+  eval/eval_set.yaml         evaluation questions + ground truth for the store catalog
+tests/fixtures/              frozen 32-row demo price list + curated aliases used only by the tests
 migrations/                  Alembic (0001_initial)
 scripts/                     ingest_initial_data.py · ingest.py · evaluate_rag.py
 tests/                       unit/ (no DB) · integration/ (PostgreSQL) · retrieval/ (real models, -m models)
@@ -157,7 +157,7 @@ cp .env.example .env          # set GEMINI_API_KEY; without it answers use the e
 # 5. Migrations
 alembic upgrade head
 
-# 6. Load the hardware dataset (first run downloads the bge embedding model, ~130 MB)
+# 6. Load the IEEE Store catalog (first run downloads the bge embedding model, ~130 MB)
 python scripts/ingest_initial_data.py
 
 # 7. Start the API (http://localhost:8000/docs for Swagger UI)
@@ -222,7 +222,7 @@ python scripts/ingest.py '{"url": "postgresql+psycopg://…", "query": "SELECT n
 
 # API
 curl -s -X POST localhost:8000/api/v1/ingest -H 'Content-Type: application/json' \
-  -d '{"source": "data/hardware_components.csv", "source_type": "csv", "force": true}'
+  -d '{"source": "data/IEEE_Store_Catalog.xlsx", "source_type": "excel", "force": true}'
 curl -s -X POST localhost:8000/api/v1/ingest/upload -F file=@catalog.pdf -F run_in_background=true
 curl -s localhost:8000/api/v1/jobs/<job_id>
 ```
@@ -236,6 +236,24 @@ Any table (CSV/Excel rows, PDF/DOCX/web tables) that has a name-like column and 
 | POST   | `/ingest`, `/ingest/upload`, `/query`, `/search`, `/reindex`                                  |
 | GET    | `/documents`, `/documents/{id}`, `/components`, `/components/{id}`, `/jobs/{id}`, `/health` |
 | DELETE | `/documents/{id}`                                                                                     |
+
+### Store catalog workbook
+
+`data/IEEE_Store_Catalog.xlsx` is the single source of truth for the store's parts. It has five sheets:
+
+| Sheet | Ingested? | Contents |
+| ----- | --------- | -------- |
+| **Catalog** | **yes** | One row per part: SKU, Component, Category, Price (EGP), In stock, Availability, Package, Key specs, Description, Typical uses, Aliases |
+| Inventory & Profit | no | Unit cost, markup (cell C3), selling price formula, stock cost, sales value, estimated profit, margin, price source, and a price check against the Catalog |
+| Summary | no | Key figures and a per-category table + chart (live formulas) |
+| Needs Review | no | Items not yet priced (kept out of the catalog) and details to confirm |
+| Read Me | no | How to edit the workbook; the allowed categories (used by the Category drop-down) |
+
+- **Only the Catalog sheet reaches the knowledge base.** The Excel loader ingests just a sheet named `Catalog` when a workbook has one (pass `sheet_name` to override), so cost and profit are never exposed to customers.
+- **Price (EGP)** is the customer selling price per piece (cost + markup, rounded as in the original price list).
+- The loader finds the header row automatically, so title banners above the table are fine. `TOTAL` rows are skipped.
+- Besides name/price/category/aliases/description/uses, the extractor reads optional **SKU**, **Key specs**, **Package** and **In stock** columns. They are added to the indexed text, stored in `components.metadata`, shown to the LLM, and returned by the API (`sku`, `specs`, `package`, `stock`, `availability`). Availability is `Out of stock` (0), `Low stock` (1–5) or `In stock`.
+- To update prices or stock: edit the Catalog sheet, save, and run `python scripts/ingest_initial_data.py`. A changed file replaces the previous version, including removed aliases.
 
 ---
 
@@ -256,8 +274,8 @@ Hugging Face models are cached in the `models` volume. To bake them into the ima
 ## 6. Tests and evaluation
 
 ```bash
-pytest tests/unit                       # 169 tests, no DB, no model downloads (~1 s)
-pytest tests/integration                # 39 tests against TEST_DATABASE_URL (default: local rag_hardware_test)
+pytest tests/unit                       # 221 tests, no DB, no model downloads (~1 s)
+pytest tests/integration                # 41 tests against TEST_DATABASE_URL (default: local rag_hardware_test)
 pytest -m models tests/retrieval        # retrieval quality with the real bge models
 pytest                                  # unit + integration (model tests are opt-in)
 
@@ -266,36 +284,35 @@ python scripts/evaluate_rag.py            # with Gemini (needs GEMINI_API_KEY)
 python scripts/evaluate_rag.py --judge    # + Gemini LLM-as-judge faithfulness / relevance
 ```
 
-The unit and integration tests use a deterministic hashing embedder, a pass-through reranker and the extractive answerer. They never download models or call APIs.
+The unit and integration tests use a deterministic hashing embedder, a pass-through reranker and the extractive answerer. They never download models or call APIs. They run against the frozen 32-row demo price list in `tests/fixtures/` (the test config points `DATA_DIR` there), so expectations do not change when the store catalog does. `tests/unit/test_store_catalog.py` checks the real catalog file itself.
 
 The tests cover:
 
-- **Ingestion:** price parsing, name normalization, alias matching ("555 timer", "7485", "HC SR04"), categorization of all 32 rows, chunking, metadata and loaders.
+- **Ingestion:** price parsing, name normalization, alias matching ("555 timer", "7485", "HC SR04"), categorization, chunking, metadata, loaders, and the store catalog (113 priced items, specs, stock).
 - **Retrieval:** vector, keyword and hybrid RRF search, metadata filters, ACL filtering inside SQL, and reranking.
 - **Generation:** query routing, citation validation, numeric grounding, the LLM-error and hallucination fallbacks, and no-answer behavior.
 - **API:** every endpoint.
 
-Latest evaluation over the 19 questions in `data/eval/eval_set.yaml` (`k=5`, real local models):
+Latest evaluation over the 22 questions in `data/eval/eval_set.yaml` against the IEEE Store catalog
+(`k=5`, extractive answers via `--no-llm`, Gemini embeddings + LLM reranker, 1 Dec 2026):
 
-| Metric                                           | Gemini (`gemini-3.8-flash`) | Extractive (`--no-llm`) |
-| ------------------------------------------------ | ----------------------------- | ------------------------- |
-| Hit-rate@5 / MRR                                 | 1.00 / 1.00                   | 1.00 / 1.00               |
-| Recall@5 / Precision@5                           | 0.965 / 0.78                  | 0.965 / 0.78              |
-| Query-type accuracy                              | 1.00                          | 1.00                      |
-| Answer relevance (required facts present)        | 1.00                          | 1.00                      |
-| Faithfulness (numeric grounding)                 | 1.00                          | 1.00                      |
-| Citation correctness                             | 1.00                          | 1.00                      |
-| Refusal accuracy (ESP32, Arduino Uno, off-topic) | 1.00                          | 1.00                      |
-| Hallucination rate                               | 0.00                          | 0.00                      |
-| Answers replaced by the grounding fallback       | 0.00                          | n/a                       |
-| Latency p50 / p95                                | ~3.0 s / ~5.1 s               | ~56 ms / ~254 ms          |
+| Metric                                                  | Extractive (`--no-llm`) |
+| ------------------------------------------------------- | ----------------------- |
+| Hit-rate@5 / MRR                                        | 1.00 / 1.00             |
+| Recall@5 / Precision@5                                  | 1.00 / 0.89             |
+| Query-type accuracy                                     | 0.91                    |
+| Answer relevance (required facts present)               | 0.95                    |
+| Faithfulness (numeric grounding)                        | 1.00                    |
+| Citation correctness                                    | 1.00                    |
+| Refusal accuracy (ESP32, DS3231, off-topic)             | 1.00                    |
+| Hallucination rate                                      | 0.00                    |
 
 Why some metrics are below 1.0:
 
-- **Precision@5 is 0.78** because lookups legitimately include related items, such as the NE555 module next to the NE555 IC.
-- **Recall is below 1** only where more than five components are expected.
+- **Query-type accuracy / relevance:** "Which is cheaper, A or B?" and "How much would 2 x … cost?" are routed as `FACT_LOOKUP` instead of `COMPARISON` / `CALCULATION` (a known routing issue; the answer still lists each price, but no total is computed).
+- **Precision@5 is 0.89** because project questions legitimately include extra related parts.
 
-The refusals (ESP32, off-topic questions) return in under 1 s because they never reach the LLM.
+The refusals (ESP32, DS3231, off-topic questions) never reach the LLM.
 
 Gemini latency is dominated by the API call. `LLM_THINKING_LEVEL` (`low` / `medium` / `high`) trades reasoning effort for speed; `gemini-3.8-flash` rejects `minimal`.
 

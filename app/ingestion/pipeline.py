@@ -327,6 +327,7 @@ class IngestionPipeline:
                 "source": document.source_name,
                 "supplier": rec.supplier,
                 "country": document.metadata.get("country") or self.settings.default_country,
+                **rec.details(),
             },
         }
 

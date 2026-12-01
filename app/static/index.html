@@ -216,7 +216,7 @@ button.cite { border: 0; background: var(--accent-soft); color: var(--accent); f
   <!-- ===================== COMPONENTS ===================== -->
   <section class="tab" id="tab-components">
     <form class="toolbar" id="comp-form">
-      <label class="field grow"><span>Name / alias / part number</span><input type="text" id="comp-q" placeholder="e.g. 555, sr04, breadboard"></label>
+      <label class="field grow"><span>Name / alias / part number</span><input type="text" id="comp-q" placeholder="e.g. 555, 7400, 100nF, sr04"></label>
       <label class="field"><span>Category</span><select id="comp-cat"><option value="">All</option></select></label>
       <label class="field"><span>Min price</span><input type="number" id="comp-min" min="0" step="any" style="width:100px"></label>
       <label class="field"><span>Max price</span><input type="number" id="comp-max" min="0" step="any" style="width:100px"></label>
@@ -283,15 +283,15 @@ button.cite { border: 0; background: var(--accent-soft); color: var(--accent); f
 "use strict";
 const API = "/api/v1";
 const EXAMPLES = [
-  "What is the price of a 74LS85 comparator?",
-  "Which counter ICs cost less than 25 EGP?",
-  "What components can I use to build a digital clock?",
-  "Compare the DS1307 and DS3231.",
-  "What is the cheapest 7-segment display?",
-  "Give me all components related to counters.",
-  "What components do I need for a timer circuit?",
-  "Which sensor is cheaper, HC-SR04 or IR obstacle sensor?",
-  "How much would 2 x NE555, 1 x breadboard and 5 x LED cost?",
+  "What is the price of the NE555?",
+  "Which op amps cost less than 13 EGP?",
+  "What components can I use to build an obstacle avoiding robot?",
+  "Compare the ATmega32 and ATmega16.",
+  "What is the cheapest display?",
+  "Give me all components related to flip-flops.",
+  "Is the HC-05 Bluetooth module in stock?",
+  "How much is a 100nF capacitor?",
+  "How much would 2 x NE555, 1 x LM7805 and 5 x 2N2222A cost?",
   "Show the source of the price you used.",
   "What is the price of an ESP32?",
 ];
