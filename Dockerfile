@@ -10,8 +10,8 @@ WORKDIR /app
 # CPU-only PyTorch keeps the image ~2 GB smaller than the default CUDA build.
 RUN pip install --index-url https://download.pytorch.org/whl/cpu torch
 
-COPY requirements.txt .
-RUN pip install -r requirements.txt
+COPY requirements.txt requirements-ml.txt ./
+RUN pip install -r requirements.txt -r requirements-ml.txt
 
 COPY alembic.ini pyproject.toml ./
 COPY app ./app

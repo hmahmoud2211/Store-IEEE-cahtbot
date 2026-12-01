@@ -30,7 +30,7 @@ tiktoken>=0.7
 numpy>=1.26
 
 # --- Models ---
-sentence-transformers>=3.0
+# sentence-transformers -> requirements-ml.txt (not deployed to Vercel)
 google-genai>=1.0
 
 # --- Optional ---

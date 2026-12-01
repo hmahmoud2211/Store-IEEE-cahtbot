@@ -1,0 +1,4 @@
+# Local embedding / reranker models (EMBEDDING_PROVIDER=sentence_transformers,
+# RERANKER_PROVIDER=cross_encoder). Kept out of requirements.txt because torch
+# exceeds Vercel's function size limit; Docker and local dev install it.
+sentence-transformers>=3.0
