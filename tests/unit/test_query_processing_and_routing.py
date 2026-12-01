@@ -152,3 +152,18 @@ def test_router_prefers_sql_for_numeric_filters(alias_index):
     analysis = qp.analyze("Which components are below 20 EGP?")
     plan = router.route(analysis, alias_index.resolve(analysis.normalized, analysis.identifiers))
     assert plan.use_structured and not plan.use_retrieval
+
+
+@pytest.mark.parametrize(
+    ("question", "retrieval"),
+    [
+        ("What is the price of the NE555?", False),  # resolved: the SQL record is the answer
+        ("Compare the DS1307 and DS3231.", False),
+        ("Explain how the CD4511 works.", True),  # explanations still read the documents
+        ("What components do I need for a timer circuit?", True),
+    ],
+)
+def test_resolved_lookups_skip_retrieval(alias_index, question, retrieval):
+    analysis = qp.analyze(question)
+    resolution = alias_index.resolve(analysis.normalized, analysis.identifiers)
+    assert router.route(analysis, resolution).use_retrieval is retrieval

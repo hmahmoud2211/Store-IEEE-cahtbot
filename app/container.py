@@ -89,7 +89,28 @@ class AppContainer:
 
     @cached_property
     def reranker(self) -> Reranker:
-        return self._reranker_override or build_reranker(self.settings, self.llm)
+        if self._reranker_override is not None:
+            return self._reranker_override
+        return build_reranker(self.settings, self._rerank_llm())
+
+    def _rerank_llm(self) -> LLMProvider | None:
+        """RERANKER_PROVIDER=llm: grading passages needs no deep reasoning, so use a fast, low-thinking call."""
+        s = self.settings
+        if s.reranker_provider != "llm":
+            return None
+        if s.llm_provider != "gemini" or not s.gemini_key:
+            return self.llm
+        from app.rag.llm.gemini import GeminiLLM
+
+        return GeminiLLM(
+            api_key=s.gemini_key,
+            model_name=s.reranker_llm_model or s.llm_model,
+            temperature=0.0,
+            max_output_tokens=1024,
+            thinking_level=s.reranker_thinking_level,
+            timeout_seconds=s.reranker_timeout_seconds,
+            max_retries=1,
+        )
 
     @cached_property
     def registry(self) -> LoaderRegistry:

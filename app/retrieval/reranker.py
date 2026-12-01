@@ -93,15 +93,18 @@ class LLMReranker(Reranker):
         "Question: {question}\n\n{passages}"
     )
 
-    def __init__(self, llm: LLMProvider) -> None:
+    def __init__(self, llm: LLMProvider, passage_chars: int = 500, max_tokens: int = 1024) -> None:
         self.llm = llm
+        self.passage_chars = passage_chars
+        self.max_tokens = max_tokens  # Gemini counts thinking tokens against this too
 
     def score(self, query: str, passages: Sequence[str]) -> list[float]:
-        listing = "\n\n".join(f"Passage {i + 1}:\n{p[:1200]}" for i, p in enumerate(passages))
+        listing = "\n\n".join(f"Passage {i + 1}:\n{p[: self.passage_chars]}" for i, p in enumerate(passages))
         try:
             response = self.llm.generate(
                 system_prompt="You are a strict relevance grader.",
                 user_prompt=self._PROMPT.format(question=query, passages=listing),
+                max_tokens=self.max_tokens,
             )
             match = re.search(r"\[[\s\S]*\]", response.text)
             grades = json.loads(match.group(0)) if match else []
@@ -129,5 +132,5 @@ def build_reranker(settings: Settings, llm: LLMProvider | None = None) -> Rerank
     if settings.reranker_provider == "llm":
         if llm is None:
             raise ValueError("RERANKER_PROVIDER=llm requires an LLM provider")
-        return LLMReranker(llm)
+        return LLMReranker(llm, passage_chars=settings.reranker_passage_chars)
     return PassThroughReranker()

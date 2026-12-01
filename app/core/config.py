@@ -40,12 +40,13 @@ class Settings(BaseSettings):
 
     # ------------------------------------------------------------------ LLM
     llm_provider: Literal["gemini", "extractive"] = "gemini"
-    llm_model: str = "gemini-3.8-flash"
+    # flash-lite + low thinking answers in ~1–3 s; gemini-3.8-flash at default thinking took 15–35 s.
+    llm_model: str = "gemini-3.5-flash-lite"
     gemini_api_key: SecretStr | None = None
     llm_temperature: float = 0.0
     llm_max_output_tokens: int = 2048
     llm_thinking_budget: int | None = None  # older models (token budget)
-    llm_thinking_level: Literal["minimal", "low", "medium", "high"] | None = None  # Gemini 3+ models
+    llm_thinking_level: Literal["minimal", "low", "medium", "high"] | None = "low"  # Gemini 3+ models
     llm_timeout_seconds: float = 60.0
     llm_max_retries: int = 2
     # warn     -> keep LLM answer, flag ungrounded numbers in metadata
@@ -65,6 +66,11 @@ class Settings(BaseSettings):
     reranker_provider: Literal["cross_encoder", "llm", "passthrough"] = "cross_encoder"
     reranker_model: str = "BAAI/bge-reranker-base"
     reranker_max_length: int = 512
+    # RERANKER_PROVIDER=llm: a dedicated, fast Gemini call (defaults to LLM_MODEL with low thinking).
+    reranker_llm_model: str | None = "gemini-3.1-flash-lite"  # ~1 s per rerank vs ~5–45 s on the main model
+    reranker_thinking_level: Literal["minimal", "low", "medium", "high"] | None = "low"
+    reranker_passage_chars: int = Field(default=500, ge=100, le=4000)
+    reranker_timeout_seconds: float = 20.0
 
     # ------------------------------------------------------------ retrieval
     vector_top_k: int = Field(default=20, ge=1, le=200)

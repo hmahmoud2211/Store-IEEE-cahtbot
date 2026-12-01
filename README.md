@@ -294,18 +294,20 @@ The tests cover:
 - **API:** every endpoint.
 
 Latest evaluation over the 22 questions in `data/eval/eval_set.yaml` against the IEEE Store catalog
-(`k=5`, extractive answers via `--no-llm`, Gemini embeddings + LLM reranker, 1 Dec 2026):
+(`k=5`, full pipeline: Gemini embeddings, `gemini-3.1-flash-lite` LLM reranker, `gemini-3.5-flash-lite` answers, 2 Dec 2026):
 
-| Metric                                                  | Extractive (`--no-llm`) |
-| ------------------------------------------------------- | ----------------------- |
-| Hit-rate@5 / MRR                                        | 1.00 / 1.00             |
-| Recall@5 / Precision@5                                  | 1.00 / 0.89             |
-| Query-type accuracy                                     | 0.91                    |
-| Answer relevance (required facts present)               | 0.95                    |
-| Faithfulness (numeric grounding)                        | 1.00                    |
-| Citation correctness                                    | 1.00                    |
-| Refusal accuracy (ESP32, DS3231, off-topic)             | 1.00                    |
-| Hallucination rate                                      | 0.00                    |
+| Metric                                                  | Result        |
+| ------------------------------------------------------- | ------------- |
+| Hit-rate@5 / MRR                                        | 1.00 / 1.00   |
+| Recall@5 / Precision@5                                  | 1.00 / 0.89   |
+| Query-type accuracy                                     | 0.91          |
+| Answer relevance (required facts present)               | 0.95          |
+| Faithfulness (numeric grounding)                        | 1.00          |
+| Citation correctness                                    | 1.00          |
+| Refusal accuracy (ESP32, DS3231, off-topic)             | 1.00          |
+| Hallucination rate                                      | 0.00          |
+| Answers replaced by the grounding fallback              | 0.00          |
+| Latency p50 / p95 (measured from Egypt to Neon us-east) | 1.9 s / 7.5 s |
 
 Why some metrics are below 1.0:
 
@@ -314,7 +316,17 @@ Why some metrics are below 1.0:
 
 The refusals (ESP32, DS3231, off-topic questions) never reach the LLM.
 
-Gemini latency is dominated by the API call. `LLM_THINKING_LEVEL` (`low` / `medium` / `high`) trades reasoning effort for speed; `gemini-3.8-flash` rejects `minimal`.
+### Latency
+
+Where the time goes, and the settings that keep it low:
+
+| Stage | Before | Now | How |
+| ----- | ------ | --- | --- |
+| Retrieval for named parts ("price of NE555") | 15–110 s | skipped | When every mentioned part resolves to a catalog record and the question is not "explain …", SQL already has the price, specs, stock and description, so embedding + search + rerank are skipped. |
+| LLM rerank (projects / open questions) | 15–45 s | ~1 s | Dedicated `RERANKER_LLM_MODEL=gemini-3.1-flash-lite` call with `RERANKER_THINKING_LEVEL=low` and 500-character passages, instead of the answer model at default thinking. Same eval scores; dropping the rerank entirely (`passthrough`) lost recall on project questions. |
+| Answer generation | 15–35 s | 0.6–3 s | `LLM_MODEL=gemini-3.5-flash-lite`, `LLM_THINKING_LEVEL=low`. `gemini-3.5-flash` is ~2x slower; `gemini-3.8-flash` at default thinking is ~10x slower. |
+
+The first request on a cold instance also pays ~3 s to open the TLS connection to Neon, and a Neon compute that has auto-suspended takes a moment to wake.
 
 ---
 
@@ -333,6 +345,7 @@ Gemini latency is dominated by the API call. `LLM_THINKING_LEVEL` (`low` / `medi
 - **Filters inside the SQL.** Metadata and ACL filters are part of both retrieval queries, with HNSW `iterative_scan` on pgvector ≥ 0.8. A Python post-filter re-checks the same constraints as defense in depth.
 - **Topic-aware reranking.** Cross-encoders score "does this passage answer the question?". For "what do I need to build a digital clock" no single part does, and scores stay around 0.01. Reranking against the extracted topic ("digital clock") lifts relevant parts to 0.1–0.6 while off-topic items stay near 0.
 - **Calibrated thresholds.** On bge-small, off-topic questions scored a cosine similarity of 0.45–0.50 and relevant ones 0.58–0.74. Hence `MIN_RETRIEVAL_SCORE=0.55` (lexical matches always pass) and `MIN_RERANK_SCORE=0.05`.
+- **No retrieval when SQL already answers.** Lookups and comparisons whose parts all resolve to catalog records skip the vector/keyword search and the rerank: the structured record is the answer, and retrieval would only re-find the same rows.
 - **No-answer without the LLM.** Unknown parts or low-confidence retrieval return the fixed refusal message, and the LLM is never called.
 - **Generation guardrails.**
 

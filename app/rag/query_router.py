@@ -26,6 +26,21 @@ class QueryPlan:
 
 class QueryRouter:
     def route(self, analysis: QueryAnalysis, resolution: Resolution) -> QueryPlan:
+        plan = self._route(analysis, resolution)
+        # Every named part resolved to a catalog record: SQL already has the price, specs, stock and
+        # description, so retrieval (embedding + 2 searches + rerank) would only re-find the same rows.
+        if (
+            plan.query_type in (QueryType.FACT_LOOKUP, QueryType.COMPARISON)
+            and plan.use_retrieval
+            and resolution.resolved
+            and not resolution.unresolved
+            and not analysis.is_explanation
+        ):
+            plan.use_retrieval = False
+            plan.reasons.append("all components resolved; structured records are sufficient")
+        return plan
+
+    def _route(self, analysis: QueryAnalysis, resolution: Resolution) -> QueryPlan:
         resolved = len(resolution.resolved)
         mentioned = resolved + len(resolution.unresolved)
 
